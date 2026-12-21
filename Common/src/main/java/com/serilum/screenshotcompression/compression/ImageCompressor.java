@@ -19,15 +19,20 @@ import javax.imageio.ImageWriter;
 import javax.imageio.metadata.IIOMetadata;
 import javax.imageio.stream.ImageOutputStream;
 import java.awt.image.BufferedImage;
-import java.io.ByteArrayOutputStream;
 import java.io.File;
 import java.io.IOException;
 import java.nio.file.Files;
+import java.nio.file.Path;
 import java.nio.file.StandardCopyOption;
 import java.text.DecimalFormat;
 import java.util.Iterator;
 
 public class ImageCompressor {
+	public static boolean isScreenshotFile(File file) {
+		Path screenshotFolder = new File(Minecraft.getInstance().gameDirectory, "screenshots").toPath().toAbsolutePath().normalize();
+		return file.toPath().toAbsolutePath().normalize().startsWith(screenshotFolder);
+	}
+
 	public static void runScreenshotCompressThread(File screenshotFile) {
 		new Thread(() -> {
 			int attempts = 0;
@@ -54,7 +59,7 @@ public class ImageCompressor {
 
 	private static void compressPNG(File inputFile) throws IOException {
 		if (!inputFile.exists()) {
-			Constants.logger.warn("[" + Reference.MOD_ID + "] " + "Input file does not exist: {}", inputFile.getAbsolutePath());
+			Constants.logger.warn("[" + Reference.MOD_ID + "] " + "Input file does not exist: " + inputFile.getAbsolutePath());
 			return;
 		}
 
@@ -74,7 +79,7 @@ public class ImageCompressor {
 		boolean ignored = inputFile.delete();
 
 		if (image == null) {
-			Constants.logger.warn("[" + Reference.MOD_ID + "] " + "Failed to load the image. It might not be a valid PNG: {}", inputFile.getAbsolutePath());
+			Constants.logger.warn("[" + Reference.MOD_ID + "] " + "Failed to load the image. It might not be a valid PNG: " + inputFile.getAbsolutePath());
 			return;
 		}
 
@@ -112,24 +117,16 @@ public class ImageCompressor {
 			metadata = writer.getDefaultImageMetadata(ImageTypeSpecifier.createFromRenderedImage(image), null);
 		}
 
-		File outputFile;
-		try (ByteArrayOutputStream byteArrayOutputStream = new ByteArrayOutputStream()) {
-			try (ImageOutputStream ios = ImageIO.createImageOutputStream(byteArrayOutputStream)) {
-				writer.setOutput(ios);
+		ImageWriteParam param = writer.getDefaultWriteParam();
+		param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
+		param.setCompressionQuality(ConfigHandler.compressionQuality);
 
-				ImageWriteParam param = writer.getDefaultWriteParam();
-				param.setCompressionMode(ImageWriteParam.MODE_EXPLICIT);
-				param.setCompressionQuality(ConfigHandler.compressionQuality);
-
-				writer.write(null, new javax.imageio.IIOImage(image, null, metadata), param);
-			}
-
-			outputFile = new File(inputPath);
-			try (ImageOutputStream outputIOS = ImageIO.createImageOutputStream(outputFile)) {
-				writer.setOutput(outputIOS);
-				writer.write(null, new javax.imageio.IIOImage(image, null, metadata), null);
-			}
+		File outputFile = new File(inputPath);
+		try (ImageOutputStream outputIOS = ImageIO.createImageOutputStream(outputFile)) {
+			writer.setOutput(outputIOS);
+			writer.write(null, new javax.imageio.IIOImage(image, null, metadata), param);
 		}
+		writer.dispose();
 
 		if (!ConfigHandler.sendScreenshotCompressMessage) {
 			return;

@@ -6,7 +6,7 @@ logoFile="icon.png"
 
 [[mods]]
 modId="screenshotcompression"
-version="1.4"
+version="1.5"
 displayName="Screenshot Compression"
 displayURL="https://serilum.com/mod/screenshot-compression"
 authors="Serilum"
@@ -22,7 +22,7 @@ If you would like to contribute too, check out https://serilum.com/donate Apprec
 [[dependencies.screenshotcompression]]
     modId="collective"
     mandatory=true
-    versionRange="[9.2,)"
+    versionRange="[9.7,)"
     ordering="NONE"
     side="BOTH"
 
