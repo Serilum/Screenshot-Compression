@@ -13,7 +13,7 @@ import java.io.File;
 public class NativeImageMixin {
 	@Inject(method = "writeToFile(Ljava/io/File;)V", at = @At("TAIL"))
 	private void _onWriteToFile(File file, CallbackInfo ci) {
-		if (file.getPath().contains("screenshots")) {
+		if (ImageCompressor.isScreenshotFile(file)) {
 			ImageCompressor.runScreenshotCompressThread(file);
 		}
 	}
